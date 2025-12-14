@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown Editor with Live Preview</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e1e4e8;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        .editor-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .editor-section, .preview-section {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        
+        .formatting-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .format-btn {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            color: #2c3e50;
+            transition: all 0.2s ease;
+        }
+        
+        .format-btn:hover {
+            background-color: #f0f0f0;
+            transform: translateY(-2px);
+        }
+        
+        .format-btn i {
+            margin-right: 5px;
+        }
+        
+        .editor-area {
+            width: 100%;
+            min-height: 400px;
+            padding: 20px;
+            border: none;
+            font-size: 1rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+            font-family: 'Monaco', 'Courier New', monospace;
+            color: #333;
+            background-color: #fcfcfc;
+        }
+        
+        .preview-area {
+            padding: 20px;
+            min-height: 400px;
+            overflow-y: auto;
+            background-color: #fcfcfc;
+        }
+        
+        .preview-area h1, .preview-area h2, .preview-area h3 {
+            color: #2c3e50;
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .preview-area p {
+            margin-bottom: 1rem;
+        }
+        
+        .preview-area ul, .preview-area ol {
+            margin-left: 2rem;
+            margin-bottom: 1rem;
+        }
+        
+        .preview-area blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 1rem;
+            margin-left: 0;
+            color: #555;
+            font-style: italic;
+        }
+        
+        .preview-area code {
+            background-color: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .preview-area pre {
+            background-color: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+        
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .action-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 6px rgba(52, 152, 219, 0.2);
+        }
+        
+        .action-btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .action-btn.save {
+            background-color: #2ecc71;
+            box-shadow: 0 3px 6px rgba(46, 204, 113, 0.2);
+        }
+        
+        .action-btn.save:hover {
+            background-color: #27ae60;
+            box-shadow: 0 5px 10px rgba(46, 204, 113, 0.3);
+        }
+        
+        .action-btn.clear {
+            background-color: #e74c3c;
+            box-shadow: 0 3px 6px rgba(231, 76, 60, 0.2);
+        }
+        
+        .action-btn.clear:hover {
+            background-color: #c0392b;
+            box-shadow: 0 5px 10px rgba(231, 76, 60, 0.3);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            padding-top: 20px;
+            border-top: 1px solid #e1e4e8;
+        }
+        
+        @media (max-width: 768px) {
+            .editor-container {
+                flex-direction: column;
+            }
+            
+            .editor-section, .preview-section {
+                width: 100%;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+        
+        .word-count {
+            color: #95a5a6;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Markdown Editor</h1>
+            <p class="subtitle">Write markdown with live preview and export to .md files</p>
+        </header>
+        
+        <div class="editor-container">
+            <div class="editor-section">
+                <div class="section-header">
+                    <div class="section-title">Editor</div>
+                    <div class="word-count">Words: <span id="wordCount">0</span></div>
+                </div>
+                
+                <div class="formatting-toolbar">
+                    <button class="format-btn" id="boldBtn">
+                        <i class="fas fa-bold"></i> Bold
+                    </button>
+                    <button class="format-btn" id="italicBtn">
+                        <i class="fas fa-italic"></i> Italic
+                    </button>
+                    <button class="format-btn" id="h1Btn">
+                        <i class="fas fa-heading"></i> Heading 1
+                    </button>
+                    <button class="format-btn" id="h2Btn">
+                        <i class="fas fa-heading"></i> Heading 2
+                    </button>
+                    <button class="format-btn" id="ulBtn">
+                        <i class="fas fa-list-ul"></i> Bullet List
+                    </button>
+                    <button class="format-btn" id="olBtn">
+                        <i class="fas fa-list-ol"></i> Numbered List
+                    </button>
+                    <button class="format-btn" id="linkBtn">
+                        <i class="fas fa-link"></i> Link
+                    </button>
+                    <button class="format-btn" id="codeBtn">
+                        <i class="fas fa-code"></i> Code
+                    </button>
+                    <button class="format-btn" id="quoteBtn">
+                        <i class="fas fa-quote-right"></i> Quote
+                    </button>
+                </div>
+                
+                <textarea class="editor-area" id="markdownEditor" placeholder="Start writing your markdown here..."># Welcome to Markdown Editor
+
+This is a **live preview** markdown editor. 
+
+## Features
+- Live preview as you type
+- Formatting buttons for quick editing
+- Save your work as a .md file
+- Clean, modern interface
+
+### Formatting Examples
+
+**Bold text** and *italic text*
+
+#### Lists
+1. Numbered list item 1
+2. Numbered list item 2
+
+- Bullet list item 1
+- Bullet list item 2
+
+#### Code
+Inline `code` example:
+
+```javascript
+function helloWorld() {
+  console.log("Hello, Markdown!");
+}
+        <div class="preview-section">
+            <div class="section-header">
+                <div class="section-title">Live Preview</div>
+                <div class="word-count">Characters: <span id="charCount">0</span></div>
+            </div>
+            <div class="preview-area" id="markdownPreview"></div>
+        </div>
+    </div>
+    
+    <div class="actions">
+        <button class="action-btn save" id="saveBtn">
+            <i class="fas fa-save"></i> Save as .md
+        </button>
+        <button class="action-btn" id="copyBtn">
+            <i class="fas fa-copy"></i> Copy to Clipboard
+        </button>
+        <button class="action-btn clear" id="clearBtn">
+            <i class="fas fa-broom"></i> Clear Editor
+        </button>
+    </div>
+    
+    <footer>
+        <p>Markdown Editor &copy; 2023 | Supports CommonMark and GitHub Flavored Markdown</p>
+    </footer>
+</div>
+
+<script>
+    // Get DOM elements
+    const editor = document.getElementById('markdownEditor');
+    const preview = document.getElementById('markdownPreview');
+    const wordCountEl = document.getElementById('wordCount');
+    const charCountEl = document.getElementById('charCount');
+    
+    // Formatting buttons
+    const boldBtn = document.getElementById('boldBtn');
+    const italicBtn = document.getElementById('italicBtn');
+    const h1Btn = document.getElementById('h1Btn');
+    const h2Btn = document.getElementById('h2Btn');
+    const ulBtn = document.getElementById('ulBtn');
+    const olBtn = document.getElementById('olBtn');
+    const linkBtn = document.getElementById('linkBtn');
+    const codeBtn = document.getElementById('codeBtn');
+    const quoteBtn = document.getElementById('quoteBtn');
+    
+    // Action buttons
+    const saveBtn = document.getElementById('saveBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    
+    // Initial preview
+    updatePreview();
+    updateCounts();
+    
+    // Update preview and counts on input
+    editor.addEventListener('input', function() {
+        updatePreview();
+        updateCounts();
+    });
+    
+    // Formatting functions
+    function wrapSelection(before, after = before) {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const selectedText = editor.value.substring(start, end);
+        const beforeText = editor.value.substring(0, start);
+        const afterText = editor.value.substring(end);
+        
+        editor.value = beforeText + before + selectedText + after + afterText;
+        
+        // Restore cursor position
+        const newCursorPos = start + before.length;
+        editor.selectionStart = newCursorPos;
+        editor.selectionEnd = newCursorPos + selectedText.length;
+        editor.focus();
+        
+        updatePreview();
+        updateCounts();
+    }
+    
+    function insertAtCursor(text) {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const beforeText = editor.value.substring(0, start);
+        const afterText = editor.value.substring(end);
+        
+        editor.value = beforeText + text + afterText;
+        
+        // Restore cursor position
+        const newCursorPos = start + text.length;
+        editor.selectionStart = newCursorPos;
+        editor.selectionEnd = newCursorPos;
+        editor.focus();
+        
+        updatePreview();
+        updateCounts();
+    }
+    
+    // Add event listeners to formatting buttons
+    boldBtn.addEventListener('click', () => wrapSelection('**', '**'));
+    italicBtn.addEventListener('click', () => wrapSelection('*', '*'));
+    h1Btn.addEventListener('click', () => wrapSelection('# ', ''));
+    h2Btn.addEventListener('click', () => wrapSelection('## ', ''));
+    
+    ulBtn.addEventListener('click', () => {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const selectedText = editor.value.substring(start, end);
+        
+        if (selectedText) {
+            const lines = selectedText.split('\n');
+            const bulletedLines = lines.map(line => line.trim() ? '- ' + line : '').join('\n');
+            wrapSelection(bulletedLines);
+        } else {
+            insertAtCursor('- ');
+        }
+    });
+    
+    olBtn.addEventListener('click', () => {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const selectedText = editor.value.substring(start, end);
+        
+        if (selectedText) {
+            const lines = selectedText.split('\n').filter(line => line.trim());
+            const numberedLines = lines.map((line, index) => `${index + 1}. ${line}`).join('\n');
+            wrapSelection(numberedLines);
+        } else {
+            insertAtCursor('1. ');
+        }
+    });
+    
+    linkBtn.addEventListener('click', () => {
+        const url = prompt('Enter URL:', 'https://');
+        const text = prompt('Enter link text:', 'Link Text');
+        
+        if (url && text) {
+            wrapSelection(`[${text}](${url})`);
+        }
+    });
+    
+    codeBtn.addEventListener('click', () => {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const selectedText = editor.value.substring(start, end);
+        
+        if (selectedText.includes('\n')) {
+            // Multi-line code block
+            wrapSelection('```\n', '\n```');
+        } else {
+            // Inline code
+            wrapSelection('`', '`');
+        }
+    });
+    
+    quoteBtn.addEventListener('click', () => {
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const selectedText = editor.value.substring(start, end);
+        
+        if (selectedText) {
+            const lines = selectedText.split('\n');
+            const quotedLines = lines.map(line => line.trim() ? '> ' + line : '').join('\n');
+            wrapSelection(quotedLines);
+        } else {
+            insertAtCursor('> ');
+        }
+    });
+    
+    // Update preview with parsed markdown
+    function updatePreview() {
+        const markdownText = editor.value;
+        
+        // Simple markdown parser
+        let html = markdownText
+            // Headers
+            .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+            .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+            .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+            
+            // Bold and Italic
+            .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+            
+            // Lists
+            .replace(/^\d+\. (.*$)/gim, '<li>$1</li>')
+            .replace(/^- (.*$)/gim, '<li>$1</li>')
+            
+            // Code blocks
+            .replace(/```([\s\S]*?)```/gim, '<pre><code>$1</code></pre>')
+            .replace(/`(.*?)`/gim, '<code>$1</code>')
+            
+            // Blockquotes
+            .replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>')
+            
+            // Links
+            .replace(/\[(.*?)\]\((.*?)\)/gim, '<a href="$2" target="_blank">$1</a>')
+            
+            // Horizontal rules
+            .replace(/^\-\-\-$/gim, '<hr>')
+            
+            // Paragraphs (handle line breaks)
+            .replace(/\n\n/gim, '</p><p>')
+            .replace(/\n/gim, '<br>');
+        
+        // Wrap list items
+        html = html.replace(/(<li>.*?<\/li>(\n|$))+/gim, '<ul>$&</ul>');
+        
+        // Fix nested lists
+        html = html.replace(/<\/ul>\s*<ul>/gim, '');
+        
+        // Wrap in paragraph tags if not already wrapped
+        if (!html.startsWith('<')) {
+            html = '<p>' + html + '</p>';
+        }
+        
+        // Clean up empty paragraphs
+        html = html.replace(/<p><\/p>/gim, '');
+        
+        preview.innerHTML = html;
+    }
+    
+    // Update word and character counts
+    function updateCounts() {
+        const text = editor.value;
+        const words = text.trim().split(/\s+/).filter(word => word.length > 0).length;
+        const characters = text.length;
+        
+        wordCountEl.textContent = words;
+        charCountEl.textContent = characters;
+    }
+    
+    // Save as .md file
+    saveBtn.addEventListener('click', () => {
+        const markdownContent = editor.value;
+        const filename = prompt('Enter filename (without extension):', 'markdown-document') || 'markdown-document';
+        
+        const blob = new Blob([markdownContent], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filename}.md`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        // Show feedback
+        const originalText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '<i class="fas fa-check"></i> Saved!';
+        setTimeout(() => {
+            saveBtn.innerHTML = originalText;
+        }, 2000);
+    });
+    
+    // Copy to clipboard
+    copyBtn.addEventListener('click', () => {
+        editor.select();
+        document.execCommand('copy');
+        
+        // Show feedback
+        const originalText = copyBtn.innerHTML;
+        copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        setTimeout(() => {
+            copyBtn.innerHTML = originalText;
+        }, 2000);
+    });
+    
+    // Clear editor
+    clearBtn.addEventListener('click', () => {
+        if (confirm('Are you sure you want to clear the editor?')) {
+            editor.value = '';
+            updatePreview();
+            updateCounts();
+        }
+    });
+    
+    // Add keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        // Ctrl/Cmd + S to save
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            saveBtn.click();
+        }
+        
+        // Ctrl/Cmd + B for bold
+        if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+            e.preventDefault();
+            boldBtn.click();
+        }
+        
+        // Ctrl/Cmd + I for italic
+        if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
+            e.preventDefault();
+            italicBtn.click();
+        }
+        
+        // Ctrl/Cmd + K for code
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            codeBtn.click();
+        }
+    });
+</script>
